@@ -21,7 +21,7 @@
   </nav>
 
   <main class="main-content">
-    <aside class="side-nav">
+    <aside class="side-nav" *ngIf="auth.isLoggedIn() && sideNavItems.length">
       <a *ngFor="let item of sideNavItems" [routerLink]="item.link" routerLinkActive="active">
         {{ item.label }}
       </a>
