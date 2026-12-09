@@ -2,7 +2,7 @@
 
   <nav class="navbar">
     <a class="brand" routerLink="/konten">Banking App</a>
-    <div class="nav-links">
+    <div class="nav-links" *ngIf="auth.isLoggedIn()">
       <a routerLink="/konten" [class.active]="currentSection === 'konten'">Konten</a>
       <a routerLink="/buchung" [class.active]="currentSection === 'buchung'">Buchungen</a>
       <a routerLink="/transaktion" [class.active]="currentSection === 'transaktion'">Transaktionen</a>
@@ -14,7 +14,7 @@
           {{ unreadCount > 99 ? '99+' : unreadCount }}
         </span>
       </a>
-      <button type="button" class="logout-button" *ngIf="auth.isLoggedIn()" (click)="logout()">
+      <button type="button" class="logout-button" (click)="logout()">
         Abmelden
       </button>
     </div>
