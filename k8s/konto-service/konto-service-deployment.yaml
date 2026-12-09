@@ -20,6 +20,9 @@ spec:
       containers:
         - name: konto-service
           image: image-registry.openshift-image-registry.svc:5000/cvirat-dev-dev/konto-service:latest
+          envFrom:
+            - secretRef:
+                name: demo-auth
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: prod

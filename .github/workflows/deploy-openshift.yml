@@ -9,6 +9,8 @@ on:
 
 env:
   CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS_OPENSHIFT }}
+  DEMO_USER: ${{ vars.DEMO_USER }}
+  DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
 
 jobs:
     build-and-deploy-openshift:
@@ -32,6 +34,17 @@ jobs:
             - name: Login to OpenShift
               run: |
                 oc login --token=${{ secrets.OPENSHIFT_TOKEN }} --server=${{ secrets.OPENSHIFT_SERVER }}
+
+            - name: Create/update demo-auth secret
+              run: |
+                if [ -z "$DEMO_PASSWORD" ]; then
+                  echo "::error::Secret DEMO_PASSWORD ist nicht gesetzt."
+                  exit 1
+                fi
+                oc create secret generic demo-auth \
+                  --from-literal=DEMO_USER="${DEMO_USER:-demo}" \
+                  --from-literal=DEMO_PASSWORD="$DEMO_PASSWORD" \
+                  --dry-run=client -o yaml | oc apply -f -
 
             - name: Apply manifests
               run: oc apply -R -f k8s/
