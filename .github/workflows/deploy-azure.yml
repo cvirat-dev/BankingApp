@@ -11,6 +11,8 @@ env:
   ACR_NAME: bankingappregistry
   RESOURCE_GROUP: banking-app-rg
   CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS_AZURE }}
+  DEMO_USER: ${{ vars.DEMO_USER }}
+  DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
 jobs:
   build-and-deploy-azure:
     runs-on: ubuntu-latest
@@ -60,13 +62,28 @@ jobs:
           az containerapp registry set --name benachrichtigung-service --resource-group $RESOURCE_GROUP \
             --server $ACR_NAME.azurecr.io --username $ACR_NAME --password "$ACR_PASSWORD"
 
+      - name: Store demo password as Container App secret
+        run: |
+          for APP in konto-service benachrichtigung-service; do
+            az containerapp secret set --name $APP --resource-group $RESOURCE_GROUP \
+              --secrets demo-password="$DEMO_PASSWORD"
+          done
+
       - name: Update Container Apps
         run: |
           az containerapp update --name konto-service \
             --resource-group $RESOURCE_GROUP \
-            --set-env-vars SPRING_PROFILES_ACTIVE=prod "CORS_ALLOWED_ORIGINS=$CORS_ALLOWED_ORIGINS" \
+            --set-env-vars SPRING_PROFILES_ACTIVE=prod \
+              "CORS_ALLOWED_ORIGINS=$CORS_ALLOWED_ORIGINS" \
+              "DEMO_USER=$DEMO_USER" \
+              "DEMO_PASSWORD=secretref:demo-password" \
+              "DEPLOY_RUN"=${{ github.run_id }} \
             --image $ACR_NAME.azurecr.io/konto-service:${{ github.sha }}
           az containerapp update --name benachrichtigung-service \
             --resource-group $RESOURCE_GROUP \
-            --set-env-vars SPRING_PROFILES_ACTIVE=prod "CORS_ALLOWED_ORIGINS=$CORS_ALLOWED_ORIGINS" \
+            --set-env-vars SPRING_PROFILES_ACTIVE=prod \
+              "CORS_ALLOWED_ORIGINS=$CORS_ALLOWED_ORIGINS" \
+              "DEMO_USER=$DEMO_USER" \
+              "DEMO_PASSWORD=secretref:demo-password" \
+              "DEPLOY_RUN"=${{ github.run_id }} \
             --image $ACR_NAME.azurecr.io/benachrichtigung-service:${{ github.sha }}
