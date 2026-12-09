@@ -4,120 +4,75 @@
 
 # Banking App – Microservices Demo
 
-A fullstack demo project showcasing a simple banking application
-built with Java/Spring Boot microservices and Angular.
+A small fullstack banking app I built to try out Java/Spring Boot microservices with an Angular frontend.
 
 ## Tech Stack
 
-- Backend: Java 21, Spring Boot 4, Spring Data JPA, H2
-- Frontend: Angular 17, TypeScript, Angular HttpClient
-- Infrastructure: Docker, Docker Compose
+- Backend: Java 21, Spring Boot 4, Spring Security, Spring Data JPA, H2
+- Frontend: Angular 17, TypeScript, STOMP over WebSocket
+- Infrastructure: Docker Compose, Azure Container Apps, Azure Static Web Apps, GitHub Actions
 
 ## Architecture
 
-Two independent Spring Boot microservices communicate via REST.
-
 ```text
-+-------------------+      HTTP REST      +---------------------------+
-|                   | ------------------> |                           |
-| Angular Frontend  |                     |  Konto Service            |
-| localhost:4200    | <------------------ |  - accounts               |
-|                   |                     |  - transactions           |
-+-------------------+                     |  - balances               |
-                                          +---------------------------+
-                                                        |
-                                                        | triggers events
-                                                        v
-                                            +---------------------------+
-                                            |                           |
-                                            | Benachrichtigung Service  |
-                                            |  - notifications          |
-                                            |  - account events         |
-                                            |                           |
-                                            +---------------------------+
++------------------+   REST (Basic Auth)    +--------------------------+
+|                  | ---------------------> | Konto Service :8081      |
+| Angular Frontend |                        | accounts, bookings,      |
+| :4200            |                        | transactions             |
+|                  |                        +--------------------------+
+|                  |                                     | REST (Basic Auth)
+|                  |                                     v
+|                  |   WebSocket (ticket)   +--------------------------+
+|                  | <--------------------> | Benachrichtigung Service |
+|                  |                        | :8082  notifications     |
++------------------+                        +--------------------------+
 ```
 
-- **Konto Service**: Manages bank accounts and transactions.
-- **Benachrichtigung Service**: Handles notifications for account events.
+- **Konto Service** manages accounts, bookings and transactions and reports every change to the Benachrichtigung Service.
+- **Benachrichtigung Service** stores those notifications and pushes them live to the frontend.
+
+## Authentication
+
+The app is protected by a single demo user – simple, but enough for a public demo.
+
+- Both services use **HTTP Basic Auth** via Spring Security, stateless, without sessions. Only the health endpoint is public.
+- The frontend has a **login page**. After login, an interceptor adds the credentials to every API call; a `401` logs you out again.
+- The services also talk to each other with the same credentials.
+- Browsers can't send auth headers on a WebSocket handshake, so the frontend first fetches a **one-time ticket** (valid for 30 s) and connects with it.
+- After 20 failed logins per minute, an IP gets blocked briefly (`429`).
+
+The password is never in the repo. Locally it comes from `.env.local`, on Azure from a GitHub secret.
 
 ## Getting Started
 
-Prerequisites:
+You need Docker and GNU Make.
 
-- Docker is running
-- GNU Make is available (`make --version`)
-
-### Option 1: Start with Makefile (recommended)
-
-Builds both backend services and starts Docker Compose with the selected environment file.
+First, set up your local credentials:
 
 ```bash
-# DEV profile
-make run-dev
-
-# PROD profile
-make run-prod
+cp .env.local.example .env.local   # then set DEMO_PASSWORD
 ```
 
-### Option 2: Start with PowerShell script
-
-If you prefer PowerShell, use the script in the new `scripts/` folder.
-
-```powershell
-# Interactive profile selection (DEV / PROD), then build + compose up
-.\scripts\build-and-run.ps1
-```
-
-### Option 3: Manually build JARs and start Docker Compose
+Then start everything:
 
 ```bash
-# Build the JARs for both services
-cd konto-service && .\mvnw.cmd clean package -DskipTests
-cd ..\benachrichtigung-service && .\mvnw.cmd clean package -DskipTests
-# Start Docker Compose with the new images
-docker compose up --build
+make run-dev    # or: make run-prod
 ```
+
+Alternatively use `.\scripts\build-and-run.ps1` (PowerShell).
+
+Open [http://localhost:4200](http://localhost:4200) and log in with the credentials from `.env.local`.
+
+`make test-auth` runs a quick smoke test against the running backends.
 
 ## OpenAPI
 
-Both backend services expose OpenAPI specifications through Springdoc. After starting the application, use Swagger UI to explore and try the REST endpoints:
+Swagger UI is available at [localhost:8081/swagger-ui.html](http://localhost:8081/swagger-ui.html) and [localhost:8082/swagger-ui.html](http://localhost:8082/swagger-ui.html). Like everything else it requires login.
 
-- Konto Service: [http://localhost:8081/swagger-ui.html](http://localhost:8081/swagger-ui.html) ([OpenAPI JSON](http://localhost:8081/v3/api-docs))
-- Benachrichtigung Service: [http://localhost:8082/swagger-ui.html](http://localhost:8082/swagger-ui.html) ([OpenAPI JSON](http://localhost:8082/v3/api-docs))
+The Angular API clients are generated from these specs with `make generate-api`.
 
-The Angular API clients are generated from these specifications with OpenAPI Generator. To regenerate both clients, run from the repository root:
+## Deployment
 
-```bash
-make generate-api
-```
+The backends run as **Azure Container Apps**, the frontend as an **Azure Static Web App**. Deployment happens via GitHub Actions on every push to `main`; Dependabot keeps dependencies up to date.
 
-This command requires Docker and GNU Make. It starts both backend services, generates the clients, and stops the services when generation finishes. Generated code is written to `banking-frontend/src/app/api/konto-service/` and `banking-frontend/src/app/api/benachrichtigung-service/`.
-
-## Deployment Platforms
-
-### Azure
-
-Both backend services are deployed as Azure Container Apps.
-The frontend is deployed as an Azure Static Web App.
-
-### OpenShift Developer Sandbox
-
-As an additional learning exercise, the app was also deployed in parallel to Kubernetes/OpenShift (Red Hat Developer Sandbox),
-to gain hands-on experience with a production-grade cluster platform used in enterprise environments.
-
-This deployment is not the primary showcase — it's a demonstration of working with the OpenShift Developer Sandbox specifically.
-
-> **Status: inactive.** The free Red Hat Developer Sandbox has expired, so the OpenShift deployment is no longer running.
-> The setup is kept in the repository for reference:
->
-> - Kubernetes/OpenShift manifests: [`k8s/`](k8s/) (`konto-service`, `benachrichtigung-service`, `frontend`)
-> - Deployment workflow: [`.github/workflows/deploy-openshift.yml`](.github/workflows/deploy-openshift.yml) — it no longer runs automatically and can only be triggered manually (`workflow_dispatch`), which requires an active OpenShift cluster and valid credentials.
-
-## Workspace Notes
-
-- PowerShell helper scripts are located in `scripts/`
-- Frontend dev script: `./scripts/run-frontend.ps1`
-
-## Access the application locally
-
-Open [http://localhost:4200](http://localhost:4200)
+I also deployed the app to the **OpenShift Developer Sandbox** for practice. The sandbox has since expired, but the manifests in [`k8s/`](k8s/) and the [workflow](.github/workflows/deploy-openshift.yml) are kept for reference.
