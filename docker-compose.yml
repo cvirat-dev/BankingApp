@@ -50,18 +50,40 @@ services:
       - banking-net
     volumes:
       - ./banking-frontend/src/app/api:/local/out
+    # Liefert DEMO_USER/DEMO_PASSWORD, da /v3/api-docs per Basic Auth geschützt ist.
+    env_file:
+      - .env.local
     entrypoint: ["/bin/sh", "-c"]
-    command: >
-      "
-      until wget -q -O- http://konto-service:8081/v3/api-docs > /dev/null 2>&1; do
-        echo 'waiting for konto-service...'; sleep 2;
-      done;
-      until wget -q -O- http://benachrichtigung-service:8082/v3/api-docs > /dev/null 2>&1; do
-        echo 'waiting for benachrichtigung-service...'; sleep 2;
-      done;
-      docker-entrypoint.sh generate -i http://konto-service:8081/v3/api-docs -g typescript-angular -o /local/out/konto-service --additional-properties=providedInRoot=true &&
-      docker-entrypoint.sh generate -i http://benachrichtigung-service:8082/v3/api-docs -g typescript-angular -o /local/out/benachrichtigung-service --additional-properties=providedInRoot=true
-      "
+    # Hinweis: "$$" ist das Compose-Escaping für ein literales "$" in der Shell.
+    command:
+      - |
+        set -e
+        : "$${DEMO_PASSWORD:?DEMO_PASSWORD fehlt in .env.local}"
+
+        # Bereitschaft über den öffentlichen Health-Endpoint prüfen (ohne Login),
+        # damit Auth-Fehler nicht in einer Endlosschleife enden bzw. den Login-Rate-Limiter auslösen.
+        wait_for() {
+          i=0
+          until wget -q -O /dev/null "$$1/actuator/health"; do
+            i=$$((i + 1))
+            if [ "$$i" -ge 90 ]; then
+              echo "Timeout: $$1 ist nach 180s nicht erreichbar" >&2
+              exit 1
+            fi
+            echo "waiting for $$1..."
+            sleep 2
+          done
+        }
+        wait_for http://konto-service:8081
+        wait_for http://benachrichtigung-service:8082
+
+        # openapi-generator erwartet --auth als URL-codiertes "name:wert".
+        CREDS=$$(printf '%s:%s' "$${DEMO_USER:-demo}" "$$DEMO_PASSWORD" | base64 -w0 \
+          | sed -e 's/+/%2B/g' -e 's#/#%2F#g' -e 's/=/%3D/g')
+        AUTH="Authorization:Basic%20$$CREDS"
+
+        docker-entrypoint.sh generate --auth "$$AUTH" -i http://konto-service:8081/v3/api-docs -g typescript-angular -o /local/out/konto-service --additional-properties=providedInRoot=true
+        docker-entrypoint.sh generate --auth "$$AUTH" -i http://benachrichtigung-service:8082/v3/api-docs -g typescript-angular -o /local/out/benachrichtigung-service --additional-properties=providedInRoot=true
     profiles:
       - codegen
 

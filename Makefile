@@ -7,7 +7,7 @@ else
     MVNW = ./mvnw
 endif
 
-generate-api:
+generate-api: check-env-local
 	docker compose up -d konto-service benachrichtigung-service
 	docker compose --profile codegen run --rm api-generator
 	docker compose stop konto-service benachrichtigung-service
