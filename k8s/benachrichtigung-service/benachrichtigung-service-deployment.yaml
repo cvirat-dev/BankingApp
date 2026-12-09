@@ -20,6 +20,9 @@ spec:
       containers:
         - name: benachrichtigung-service
           image: image-registry.openshift-image-registry.svc:5000/cvirat-dev-dev/benachrichtigung-service:latest
+          envFrom:
+            - secretRef:
+                name: demo-auth
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: prod
