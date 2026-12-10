@@ -64,19 +64,6 @@ describe('WebsocketService', () => {
     flushMicrotasks();
   }));
 
-  it('versucht es erneut, wenn die Antwort kein Ticket enthält', fakeAsync(() => {
-    service.connect();
-    httpMock.expectOne(TICKET_URL).flush({});
-    flushMicrotasks();
-
-    tick(5000);
-    const retry = httpMock.expectOne(TICKET_URL);
-
-    service.disconnect();
-    retry.flush({ ticket: 't' });
-    flushMicrotasks();
-  }));
-
   it('stoppt die Ticket-Versuche nach disconnect', fakeAsync(() => {
     service.connect();
     httpMock.expectOne(TICKET_URL).flush('nope', { status: 401, statusText: 'Unauthorized' });

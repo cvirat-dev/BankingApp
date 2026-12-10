@@ -16,6 +16,7 @@ model/kontoBenachrichtigungRequest.ts
 model/models.ts
 model/transaktionBenachrichtigung.ts
 model/transaktionBenachrichtigungRequest.ts
+model/wsTicketResponse.ts
 param.ts
 provide-api.ts
 query.params.ts

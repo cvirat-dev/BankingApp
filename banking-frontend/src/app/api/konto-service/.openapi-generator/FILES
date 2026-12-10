@@ -15,6 +15,7 @@ model/buchungRequest.ts
 model/konto.ts
 model/kontoCreateRequest.ts
 model/kontoUpdateRequest.ts
+model/meResponse.ts
 model/models.ts
 model/transaktion.ts
 model/transaktionRequest.ts

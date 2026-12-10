@@ -66,9 +66,6 @@ export class WebsocketService {
     while (client.active) {
       try {
         const { ticket } = await firstValueFrom(this.ticketApi.ticket());
-        if (!ticket) {
-          throw new Error('Antwort enthält kein Ticket');
-        }
         client.brokerURL = `${this.wsUrl}?ticket=${encodeURIComponent(ticket)}`;
         return;
       } catch (error) {
