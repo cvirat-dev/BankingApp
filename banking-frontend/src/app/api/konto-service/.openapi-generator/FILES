@@ -5,6 +5,7 @@ api.module.ts
 api/api.ts
 api/buchungController.service.ts
 api/kontoController.service.ts
+api/meController.service.ts
 api/transaktionController.service.ts
 configuration.ts
 encoder.ts
