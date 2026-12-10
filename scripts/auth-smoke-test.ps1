@@ -69,27 +69,32 @@ Check-Status "Ohne Login gesperrt"  401 @($benachrichtigungEndpoint)
 Check-Status "Mit Login erlaubt"    200 @("-u", $auth, $benachrichtigungEndpoint)
 Check-Status "Health ohne Login"    200 @("$BenachrichtigungUrl/actuator/health")
 
-# --- Ab Kapitel 5: Login-Check (einkommentieren, wenn umgesetzt) -----------
-# Check-Status "/api/me mit Login"   200 @("-u", $auth, "$KontoUrl/api/me")
-# Check-Status "/api/me ohne Login"  401 @("$KontoUrl/api/me")
+# Login-Check (MeController)
+Write-Host "`n== Login-Check ==" -ForegroundColor Cyan
+Check-Status "/api/me mit Login"   200 @("-u", $auth, "$KontoUrl/api/me")
+Check-Status "/api/me ohne Login"  401 @("$KontoUrl/api/me")
 
-# --- Ab Kapitel 6: WebSocket-Ticket (einkommentieren, wenn umgesetzt) ------
-# Check-Status "Ticket mit Login"    200 @("-u", $auth, "$BenachrichtigungUrl/api/ws-ticket")
-# Check-Status "Ticket ohne Login"   401 @("$BenachrichtigungUrl/api/ws-ticket")
+# WebSocket-Ticket (WsTicketController)
+Write-Host "`n== WebSocket-Ticket ==" -ForegroundColor Cyan
+Check-Status "Ticket mit Login"    200 @("-u", $auth, "$BenachrichtigungUrl/api/ws-ticket")
+Check-Status "Ticket ohne Login"   401 @("$BenachrichtigungUrl/api/ws-ticket")
 
-# --- Ab Kapitel 7: Rate-Limit (einkommentieren, wenn umgesetzt) ------------
+# Rate-Limit (FailedLoginRateLimitFilter) 
+# Limit: security.login-rate-limit.max-failures=20 pro Minute und Client-IP,
+# ab dem 21. Fehlversuch kommt 429. 25 Versuche reichen also.
 # Achtung: sperrt danach den Service für bis zu eine Minute, daher als letzter Test.
-# $codes = 1..25 | ForEach-Object {
-#     & curl.exe -s -o NUL -w "%{http_code}" -u "${user}:falsch" "$KontoUrl/api/konten"
-# }
-# if ($codes -contains "429") {
-#     Write-Host "PASS  Rate-Limit greift (429 erhalten)" -ForegroundColor Green
-# } else {
-#     Write-Host "FAIL  Rate-Limit greift nicht" -ForegroundColor Red
-#     $script:failed++
-# }
+Write-Host "`n== Rate-Limit ==" -ForegroundColor Cyan
+$codes = 1..25 | ForEach-Object {
+    & curl.exe -s -o NUL -w "%{http_code}" -u "${user}:falsch" "$KontoUrl/api/konten"
+}
+if ($codes -contains "429") {
+    Write-Host "PASS  Rate-Limit greift (429 erhalten)" -ForegroundColor Green
+} else {
+    Write-Host "FAIL  Rate-Limit greift nicht" -ForegroundColor Red
+    $script:failed++
+}
 
-# --- Ergebnis ----------------------------------------------------------------
+# Ergebnis
 Write-Host ""
 if ($script:failed -eq 0) {
     Write-Host "Alle Checks bestanden." -ForegroundColor Green
