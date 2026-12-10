@@ -1,11 +1,12 @@
 .gitignore
 README.md
+api.base.service.ts
 api.module.ts
 api/api.ts
 api/benachrichtigungController.service.ts
+api/wsTicketController.service.ts
 configuration.ts
 encoder.ts
-git_push.sh
 index.ts
 model/benachrichtigung.ts
 model/buchungBenachrichtigung.ts
@@ -15,5 +16,8 @@ model/kontoBenachrichtigungRequest.ts
 model/models.ts
 model/transaktionBenachrichtigung.ts
 model/transaktionBenachrichtigungRequest.ts
+model/wsTicketResponse.ts
 param.ts
+provide-api.ts
+query.params.ts
 variables.ts

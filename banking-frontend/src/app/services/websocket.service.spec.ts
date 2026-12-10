@@ -4,6 +4,7 @@ import { Client } from '@stomp/stompjs';
 
 import { WebsocketService } from './websocket.service';
 import { environment } from '../../environments/environment';
+import { provideApi as provideBenachrichtigungApi } from '../api/benachrichtigung-service/provide-api';
 
 describe('WebsocketService', () => {
   const TICKET_URL = `${environment.benachrichtigungServiceUrl}/api/ws-ticket`;
@@ -15,7 +16,10 @@ describe('WebsocketService', () => {
   const currentClient = (): Client => (service as any).client;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [provideBenachrichtigungApi(environment.benachrichtigungServiceUrl)]
+    });
     service = TestBed.inject(WebsocketService);
     httpMock = TestBed.inject(HttpTestingController);
   });
