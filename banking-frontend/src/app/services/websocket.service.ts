@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Client } from '@stomp/stompjs';
 import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
 import { LoggerService } from './logger.service';
 import { Benachrichtigung } from '../models/benachrichtigung.model';
 import { environment } from '../../environments/environment';
+import { WsTicketControllerService } from '../api/benachrichtigung-service/api/wsTicketController.service';
 
 const RECONNECT_DELAY_MS = 5000;
 
@@ -13,7 +13,6 @@ const RECONNECT_DELAY_MS = 5000;
 })
 export class WebsocketService {
 
-  private readonly ticketUrl = `${environment.benachrichtigungServiceUrl}/api/ws-ticket`;
   private readonly wsUrl = `${environment.benachrichtigungServiceUrl.replace(/^http/, 'ws')}/ws`;
 
   private unreadCount$ = new BehaviorSubject<number>(0);
@@ -21,7 +20,7 @@ export class WebsocketService {
 
   unread$: Observable<number> = this.unreadCount$.asObservable();
 
-  constructor(private http: HttpClient, private logger: LoggerService) {}
+  constructor(private ticketApi: WsTicketControllerService, private logger: LoggerService) {}
 
   connect(): void {
     if (this.client?.active) {
@@ -66,7 +65,10 @@ export class WebsocketService {
   private async prepareTicket(client: Client): Promise<void> {
     while (client.active) {
       try {
-        const { ticket } = await firstValueFrom(this.http.get<{ ticket: string }>(this.ticketUrl));
+        const { ticket } = await firstValueFrom(this.ticketApi.ticket());
+        if (!ticket) {
+          throw new Error('Antwort enthält kein Ticket');
+        }
         client.brokerURL = `${this.wsUrl}?ticket=${encodeURIComponent(ticket)}`;
         return;
       } catch (error) {

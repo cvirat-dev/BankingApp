@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { AuthService } from './auth.service';
+import { AuthService, LOGIN_AUTHORIZATION } from './auth.service';
 import { environment } from '../../environments/environment';
 
 const OWN_ORIGINS = [environment.kontoServiceUrl, environment.benachrichtigungServiceUrl]
@@ -25,7 +25,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const header = auth.authorizationHeader();
+  // Login-Versuche bringen ihre eigenen Credentials mit, alle anderen nutzen die Session.
+  const header = req.context.get(LOGIN_AUTHORIZATION) ?? auth.authorizationHeader();
   const request = header && !req.headers.has('Authorization')
     ? req.clone({ setHeaders: { Authorization: header } })
     : req;

@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, HttpErrorResponse, HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 
 import { authInterceptor } from './auth.interceptor';
-import { AuthService } from './auth.service';
+import { AuthService, LOGIN_AUTHORIZATION } from './auth.service';
 import { environment } from '../../environments/environment';
 
 describe('authInterceptor', () => {
@@ -74,6 +74,23 @@ describe('authInterceptor', () => {
       request.flush({});
     });
 
+    it('uses login credentials from the request context instead of the session', () => {
+      const context = new HttpContext().set(LOGIN_AUTHORIZATION, 'Basic login');
+      http.get(API_URL, { context }).subscribe();
+      const request = httpMock.expectOne(API_URL);
+      expect(request.request.headers.get('Authorization')).toBe('Basic login');
+      request.flush({});
+    });
+
+    it('uses login credentials from the request context without a session', () => {
+      currentHeader = null;
+      const context = new HttpContext().set(LOGIN_AUTHORIZATION, 'Basic login');
+      http.get(API_URL, { context }).subscribe();
+      const request = httpMock.expectOne(API_URL);
+      expect(request.request.headers.get('Authorization')).toBe('Basic login');
+      request.flush({});
+    });
+
     it('is not added without a session', () => {
       currentHeader = null;
       expectNoHeader(API_URL);
@@ -125,6 +142,16 @@ describe('authInterceptor', () => {
 
       expectNoLogout();
       expect(error?.status).toBe(401);
+    });
+
+    it('keeps the session when a login attempt via request context fails', () => {
+      let received: HttpErrorResponse | undefined;
+      const context = new HttpContext().set(LOGIN_AUTHORIZATION, 'Basic wrong');
+      http.get(API_URL, { context }).subscribe({ error: error => received = error });
+      httpMock.expectOne(API_URL).flush(null, UNAUTHORIZED);
+
+      expectNoLogout();
+      expect(received?.status).toBe(401);
     });
 
     it('keeps a session started while an unauthenticated request was in flight', () => {

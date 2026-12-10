@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
-import { AuthService } from './auth.service';
+import { AuthService, LOGIN_AUTHORIZATION } from './auth.service';
 import { environment } from '../../environments/environment';
+import { provideApi as provideKontoApi } from '../api/konto-service/provide-api';
 
 describe('AuthService', () => {
   const STORAGE_KEY = 'banking-auth';
@@ -13,7 +14,10 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     sessionStorage.removeItem(STORAGE_KEY);
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [provideKontoApi(environment.kontoServiceUrl)]
+    });
     service = TestBed.inject(AuthService);
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -32,7 +36,7 @@ describe('AuthService', () => {
     service.login('user', 'secret').subscribe();
 
     const request = httpMock.expectOne(ME_URL);
-    expect(request.request.headers.get('Authorization')).toBe(`Basic ${btoa('user:secret')}`);
+    expect(request.request.context.get(LOGIN_AUTHORIZATION)).toBe(`Basic ${btoa('user:secret')}`);
     request.flush({});
 
     expect(service.isLoggedIn()).toBeTrue();
@@ -45,7 +49,7 @@ describe('AuthService', () => {
 
     const request = httpMock.expectOne(ME_URL);
     // UTF-8-Bytes von "user:Mü€", Base64-kodiert
-    expect(request.request.headers.get('Authorization')).toBe('Basic dXNlcjpNw7zigqw=');
+    expect(request.request.context.get(LOGIN_AUTHORIZATION)).toBe('Basic dXNlcjpNw7zigqw=');
     request.flush({});
   });
 
