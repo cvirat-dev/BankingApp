@@ -1,0 +1,10 @@
+# Standard: Textdateien im Repo und im Arbeitsverzeichnis mit LF (Linux-Zeilenenden)
+* text=auto eol=lf
+# Windows-Skripte behalten CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+# Binärdateien nie anfassen
+*.jar binary
+*.png binary
+*.ico binary
+*.db binary
