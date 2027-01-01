@@ -5,13 +5,13 @@ import { catchError, throwError } from 'rxjs';
 import { AuthService, LOGIN_AUTHORIZATION } from './auth.service';
 import { environment } from '../../environments/environment';
 
-const OWN_ORIGINS = [environment.kontoServiceUrl, environment.benachrichtigungServiceUrl]
-  .map(url => new URL(url).origin);
+const OWN_API_PREFIXES = [environment.kontoServiceUrl, environment.benachrichtigungServiceUrl]
+  .map(base => new URL(`${base.replace(/\/$/, '')}/api/`, window.location.origin).href);
 
 function isOwnApiRequest(url: string): boolean {
   try {
-    const { origin, pathname } = new URL(url, window.location.origin);
-    return OWN_ORIGINS.includes(origin) && pathname.startsWith('/api/');
+    const { href } = new URL(url, window.location.origin);
+    return OWN_API_PREFIXES.some(prefix => href.startsWith(prefix));
   } catch {
     return false;
   }

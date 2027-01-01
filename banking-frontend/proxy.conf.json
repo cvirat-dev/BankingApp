@@ -1,0 +1,17 @@
+{
+    "/backend/konto": {
+        "target": "http://localhost:8081",
+        "pathRewrite": {
+            "^/backend/konto": ""
+        },
+        "changeOrigin": true
+    },
+    "/backend/benachrichtigung": {
+        "target": "http://localhost:8082",
+        "pathRewrite": {
+            "^/backend/benachrichtigung": ""
+        },
+        "changeOrigin": true,
+        "ws": true
+    }
+}
